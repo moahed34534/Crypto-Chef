@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Chef</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👨‍🍳</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0d0a05;
+  --surface:rgba(255,255,255,0.06);
+  --border:rgba(255,255,255,0.11);
+  --text:#fdf6ec;
+  --muted:rgba(253,246,236,0.42);
+  --orange:#ff9a3c;
+  --amber:#fbbf24;
+  --green:#4ade80;
+  --red:#f87171;
+  --blue:#7ca3ff;
+  --purple:#c084fc;
+  --teal:#2dd4bf;
+  --pink:#f472b6;
+  --blur:blur(22px);
+  --mono:'DM Mono',monospace;
+  --game:'Fredoka',sans-serif;
+  --ease:cubic-bezier(.22,.68,0,1.2);
+  --ease-out:cubic-bezier(0,0,.3,1);
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--game);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── BG ────────────────────────────── */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(100px);will-change:transform}
+.o1{width:650px;height:650px;background:radial-gradient(circle,rgba(180,60,10,.5) 0%,transparent 70%);top:-200px;left:-200px;animation:o1 24s ease-in-out infinite alternate}
+.o2{width:550px;height:550px;background:radial-gradient(circle,rgba(120,40,220,.35) 0%,transparent 70%);top:30%;right:-180px;animation:o2 20s ease-in-out infinite alternate}
+.o3{width:480px;height:480px;background:radial-gradient(circle,rgba(10,80,100,.55) 0%,transparent 70%);bottom:-100px;left:25%;animation:o3 28s ease-in-out infinite alternate}
+.o4{width:400px;height:400px;background:radial-gradient(circle,rgba(200,120,0,.2) 0%,transparent 70%);top:55%;left:5%;animation:o1 32s ease-in-out infinite alternate-reverse}
+@keyframes o1{from{transform:translate(0,0) scale(1)}to{transform:translate(70px,50px) scale(1.1)}}
+@keyframes o2{from{transform:translate(0,0) scale(1)}to{transform:translate(-60px,70px) scale(1.09)}}
+@keyframes o3{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,-60px) scale(1.12)}}
+.bg::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,154,60,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,154,60,.018) 1px,transparent 1px);background-size:52px 52px}
+
+/* ── SHELL ──────────────────────────── */
+.shell{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:2.5rem 2.5rem 5rem}
+@media(max-width:700px){.shell{padding:1.5rem 1rem 4rem}}
+
+/* ── FLOATING PARTICLES ─────────────── */
+#particles{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.particle{position:absolute;font-size:1.6rem;animation:floatUp 1.8s var(--ease-out) forwards;pointer-events:none}
+@keyframes floatUp{
+  0%{opacity:1;transform:translateY(0) scale(1) rotate(0deg)}
+  100%{opacity:0;transform:translateY(-200px) scale(1.6) rotate(30deg)}
+}
+
+/* ── HEADER ─────────────────────────── */
+header{
+  position:relative;text-align:center;
+  padding:3rem 2rem 2.5rem;margin-bottom:2rem;
+  background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border);border-radius:28px;overflow:hidden;
+  animation:slideDown .7s var(--ease-out) both;
+}
+header::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,200,100,.5),transparent)}
+header::after{content:'';position:absolute;top:-50px;left:50%;transform:translateX(-50%);width:350px;height:200px;background:radial-gradient(ellipse,rgba(255,154,60,.15) 0%,transparent 70%);pointer-events:none}
+
+.chef-emoji{font-size:4rem;display:block;margin-bottom:.5rem;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-12px) rotate(5deg)}}
+
+.game-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,154,60,.12);border:1px solid rgba(255,154,60,.28);
+  border-radius:100px;padding:5px 16px;
+  font-family:var(--mono);font-size:.68rem;color:var(--orange);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:1.1rem;
+  animation:fadeIn .8s .15s both;
+}
+
+header h1{
+  font-size:clamp(2.5rem,6vw,4rem);font-weight:700;letter-spacing:-1px;
+  background:linear-gradient(130deg,#fff 10%,var(--orange) 55%,var(--amber) 90%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:.4rem;animation:fadeIn .8s .2s both;
+  text-shadow:none;
+}
+
+.header-sub{color:var(--muted);font-size:.9rem;font-weight:400;animation:fadeIn .8s .3s both;margin-bottom:1.2rem}
+
+/* ── XP / SCORE BAR ─────────────────── */
+.hud{
+  display:flex;align-items:center;justify-content:center;gap:1.5rem;flex-wrap:wrap;
+  animation:fadeIn .8s .4s both;
+}
+.hud-item{
+  display:flex;align-items:center;gap:7px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:100px;padding:6px 16px;font-size:.85rem;font-weight:600;
+}
+.hud-item .hud-icon{font-size:1.1rem}
+.xp-bar-wrap{
+  width:140px;height:8px;background:rgba(255,255,255,.1);border-radius:100px;overflow:hidden;
+}
+.xp-bar{
+  height:100%;background:linear-gradient(90deg,var(--orange),var(--amber));
+  border-radius:100px;transition:width .6s var(--ease);width:0%
+}
+#level-label{color:var(--amber);font-weight:700}
+#score-label{color:var(--orange);font-weight:700}
+#dishes-label{color:var(--teal);font-weight:700}
+
+/* ── LEVEL-UP TOAST ─────────────────── */
+#lvl-toast{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);
+  background:rgba(0,0,0,.85);border:2px solid var(--amber);border-radius:20px;
+  padding:1.5rem 3rem;text-align:center;z-index:9999;
+  opacity:0;pointer-events:none;transition:all .3s var(--ease);
+  backdrop-filter:blur(20px);
+}
+#lvl-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#lvl-toast h2{font-size:2rem;color:var(--amber);margin-bottom:.3rem}
+#lvl-toast p{color:var(--muted);font-size:.9rem}
+
+/* ── NAV / KITCHEN STATIONS ─────────── */
+nav{
+  display:flex;gap:6px;
+  background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border);border-radius:20px;padding:6px;
+  margin-bottom:2rem;overflow-x:auto;scrollbar-width:none;
+  animation:slideDown .7s .1s var(--ease-out) both;
+}
+nav::-webkit-scrollbar{display:none}
+
+.tab{
+  flex:1;min-width:140px;padding:.7rem 1rem;
+  background:none;border:1px solid transparent;border-radius:14px;
+  color:var(--muted);font-family:var(--game);font-size:.88rem;font-weight:600;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;
+  white-space:nowrap;transition:all .22s var(--ease-out);position:relative;overflow:hidden;
+}
+.tab:hover{color:var(--text);background:rgba(255,255,255,.06);transform:translateY(-2px)}
+.tab:active{transform:scale(.96)}
+.tab.active{
+  background:rgba(255,154,60,.12);color:var(--orange);
+  border-color:rgba(255,154,60,.28);
+  box-shadow:0 4px 24px rgba(255,154,60,.15),inset 0 1px 0 rgba(255,255,255,.1);
+}
+
+/* ── PANELS ─────────────────────────── */
+.panel{display:none}
+.panel.active{display:flex;flex-direction:column;gap:1.3rem;animation:panelIn .45s var(--ease-out) both}
+@keyframes panelIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.panel.active .card:nth-child(1){animation-delay:.05s}
+.panel.active .card:nth-child(2){animation-delay:.11s}
+.panel.active .card:nth-child(3){animation-delay:.17s}
+.panel.active .card:nth-child(4){animation-delay:.23s}
+.panel.active .card:nth-child(5){animation-delay:.29s}
+.panel.active .card{animation:cardIn .5s var(--ease-out) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* ── STATION HEADER ─────────────────── */
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:.3rem}
+.sec-head h2{font-size:1.25rem;font-weight:700}
+.tag{font-family:var(--mono);font-size:.6rem;letter-spacing:1px;text-transform:uppercase;padding:2px 9px;border-radius:100px}
+.tg-orange{background:rgba(255,154,60,.13);color:var(--orange);border:1px solid rgba(255,154,60,.25)}
+.tg-purple{background:rgba(192,132,252,.13);color:var(--purple);border:1px solid rgba(192,132,252,.25)}
+.tg-green {background:rgba(74,222,128,.11); color:var(--green); border:1px solid rgba(74,222,128,.22)}
+.tg-red   {background:rgba(248,113,113,.11);color:var(--red);   border:1px solid rgba(248,113,113,.22)}
+.tg-amber {background:rgba(251,191,36,.11); color:var(--amber); border:1px solid rgba(251,191,36,.22)}
+.tg-teal  {background:rgba(45,212,191,.11); color:var(--teal);  border:1px solid rgba(45,212,191,.22)}
+.tg-blue  {background:rgba(124,163,255,.13);color:var(--blue);  border:1px solid rgba(124,163,255,.25)}
+.tg-pink  {background:rgba(244,114,182,.12);color:var(--pink);  border:1px solid rgba(244,114,182,.25)}
+
+/* ── INFO STRIP ─────────────────────── */
+.info{
+  background:rgba(255,154,60,.04);border:1px solid rgba(255,154,60,.1);
+  border-left:3px solid var(--orange);border-radius:14px;
+  padding:.9rem 1.2rem;font-family:var(--mono);font-size:.71rem;
+  color:rgba(253,246,236,.55);line-height:1.95;
+}
+.info b{color:var(--orange)}
+
+/* ── RECIPE CARD (glass) ─────────────── */
+.card{
+  position:relative;
+  background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border);border-radius:22px;padding:1.6rem 1.8rem;overflow:hidden;
+  transition:border-color .25s,box-shadow .25s,transform .25s;
+}
+.card:hover{border-color:rgba(255,154,60,.25);box-shadow:0 8px 40px rgba(0,0,0,.35);transform:translateY(-2px)}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent)}
+.card::after{content:'';position:absolute;inset:0;background:radial-gradient(600px circle at var(--mx,50%) var(--my,50%),rgba(255,154,60,.04),transparent 40%);pointer-events:none;opacity:0;transition:opacity .3s}
+.card:hover::after{opacity:1}
+
+/* ── recipe label ── */
+.recipe-label{
+  position:absolute;top:1.4rem;left:1.4rem;
+  font-family:var(--mono);font-size:.6rem;color:var(--muted);
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  padding:2px 8px;border-radius:6px;letter-spacing:.5px;
+}
+
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem}
+.card:has(.recipe-label) .card-head{margin-top:1.8rem}
+.card-title{display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:700}
+.card-meta{font-family:var(--mono);font-size:.63rem;color:var(--muted)}
+
+/* ── FIELDS ─────────────────────────── */
+.fields{display:flex;flex-direction:column;gap:.9rem}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-family:var(--mono);font-size:.63rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
+textarea,input[type=text],select{
+  width:100%;background:rgba(0,0,0,.3);
+  border:1px solid rgba(255,255,255,.09);border-radius:12px;
+  color:var(--text);font-family:var(--mono);font-size:.8rem;
+  padding:.75rem 1rem;outline:none;resize:vertical;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+textarea{min-height:82px}
+textarea:focus,input:focus,select:focus{
+  border-color:rgba(255,154,60,.5);background:rgba(255,154,60,.04);
+  box-shadow:0 0 0 3px rgba(255,154,60,.09);
+}
+select{cursor:pointer}
+select option{background:#1a1008;color:var(--text)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+@media(max-width:600px){.two-col{grid-template-columns:1fr}}
+
+/* ── BUTTONS ─────────────────────────── */
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:.9rem}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:.6rem 1.3rem;border:none;border-radius:11px;
+  font-family:var(--game);font-size:.85rem;font-weight:600;
+  cursor:pointer;white-space:nowrap;position:relative;overflow:hidden;
+  transition:transform .18s var(--ease),box-shadow .18s,filter .18s;
+}
+.btn-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.3);width:0;height:0;transform:translate(-50%,-50%) scale(0);animation:ripple .55s linear forwards;pointer-events:none}
+@keyframes ripple{to{width:220px;height:220px;opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.95)}
+.btn-cook{background:linear-gradient(135deg,#d05000,#ff9a3c);color:#fff;box-shadow:0 4px 20px rgba(208,80,0,.35)}
+.btn-cook:hover{box-shadow:0 6px 28px rgba(255,154,60,.5);filter:brightness(1.08)}
+.btn-taste{background:rgba(255,255,255,.07);color:var(--text);border:1px solid rgba(255,255,255,.13)}
+.btn-taste:hover{background:rgba(255,255,255,.13)}
+.btn-green{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.22)}
+.btn-green:hover{background:rgba(74,222,128,.22);box-shadow:0 4px 18px rgba(74,222,128,.2)}
+.btn-purple{background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.22)}
+.btn-purple:hover{background:rgba(192,132,252,.22);box-shadow:0 4px 18px rgba(192,132,252,.2)}
+.btn-red{background:rgba(248,113,113,.1);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.btn-red:hover{background:rgba(248,113,113,.2)}
+.btn-teal{background:rgba(45,212,191,.11);color:var(--teal);border:1px solid rgba(45,212,191,.22)}
+.btn-teal:hover{background:rgba(45,212,191,.22)}
+
+/* ── OUTPUT ─────────────────────────── */
+.out-hd{display:flex;align-items:center;justify-content:space-between;margin:1rem 0 5px}
+.out-box{
+  background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.07);
+  border-radius:12px;padding:.8rem 1rem;
+  font-family:var(--mono);font-size:.78rem;word-break:break-all;white-space:pre-wrap;
+  min-height:58px;line-height:1.65;user-select:text;
+  transition:border-color .2s;
+}
+.out-box:not(.c-muted){animation:popIn .35s var(--ease) both}
+@keyframes popIn{from{opacity:0;transform:scale(.99) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.c-green {color:#86efac}
+.c-blue  {color:#93c5fd}
+.c-purple{color:#d8b4fe}
+.c-amber {color:#fcd34d}
+.c-teal  {color:#5eead4}
+.c-pink  {color:#f9a8d4}
+.c-muted {color:var(--muted);font-style:italic}
+
+.copy-btn{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  color:var(--muted);font-family:var(--mono);font-size:.62rem;
+  padding:3px 10px;border-radius:6px;cursor:pointer;
+  transition:all .15s;
+}
+.copy-btn:hover{color:var(--text);border-color:rgba(255,255,255,.22);transform:scale(1.05)}
+.copy-btn.ok{color:var(--green);border-color:rgba(74,222,128,.35)}
+
+/* ── STATUS ─────────────────────────── */
+.status{display:none;font-family:var(--mono);font-size:.72rem;padding:8px 13px;border-radius:10px;margin-top:8px;line-height:1.5}
+.status.ok {display:block;background:rgba(74,222,128,.08); color:var(--green);border:1px solid rgba(74,222,128,.2); animation:slideIn .3s var(--ease-out) both}
+.status.err{display:block;background:rgba(248,113,113,.08);color:var(--red);  border:1px solid rgba(248,113,113,.2);animation:slideIn .3s var(--ease-out) both}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── RSA KEY BOX ─────────────────────── */
+.key-box{
+  background:rgba(0,0,0,.3);border:1px solid rgba(192,132,252,.18);
+  border-radius:12px;padding:.75rem 1rem;
+  font-family:var(--mono);font-size:.67rem;color:#d8b4fe;
+  word-break:break-all;max-height:115px;overflow-y:auto;
+  line-height:1.55;scrollbar-width:thin;
+}
+
+/* ── MISC ────────────────────────────── */
+.divider{height:1px;background:rgba(255,255,255,.07);margin:1.25rem 0}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .65s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── ACHIEVEMENTS ────────────────────── */
+#achievement-toast{
+  position:fixed;bottom:2rem;right:2rem;
+  background:rgba(10,8,3,.95);border:1px solid rgba(255,154,60,.3);
+  border-radius:16px;padding:1rem 1.4rem;z-index:9998;
+  display:flex;align-items:center;gap:12px;
+  transform:translateX(140%);transition:transform .4s var(--ease);
+  backdrop-filter:blur(20px);max-width:320px;
+}
+#achievement-toast.show{transform:translateX(0)}
+#achievement-toast .ach-icon{font-size:2rem}
+#achievement-toast .ach-text strong{display:block;font-size:.9rem;color:var(--amber);font-weight:700}
+#achievement-toast .ach-text span{font-size:.75rem;color:var(--muted)}
+
+/* ── SCOREBOARD ──────────────────────── */
+.score-card{
+  background:linear-gradient(135deg,rgba(255,154,60,.08),rgba(251,191,36,.05));
+  border:1px solid rgba(255,154,60,.2);border-radius:22px;
+  padding:1.6rem 1.8rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;
+  text-align:center;
+}
+.score-stat .num{font-size:2rem;font-weight:700;color:var(--amber)}
+.score-stat .lbl{font-family:var(--mono);font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+/* ── FOOTER ──────────────────────────── */
+footer{text-align:center;margin-top:3rem;padding-top:1.5rem;border-top:1px solid rgba(255,255,255,.06);font-family:var(--mono);font-size:.64rem;letter-spacing:1px;color:rgba(255,255,255,.2);line-height:1.9}
+
+/* ── GLOBAL ANIMS ────────────────────── */
+@keyframes slideDown{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+<div id="lvl-toast"><h2>🎉 Level Up!</h2><p id="lvl-toast-txt">You reached a new rank!</p></div>
+<div id="achievement-toast">
+  <div class="ach-icon" id="ach-icon">🏆</div>
+  <div class="ach-text"><strong id="ach-title">Achievement</strong><span id="ach-desc">Unlocked!</span></div>
+</div>
+
+<!-- Background -->
+<div class="bg">
+  <div class="orb o1"></div><div class="orb o2"></div>
+  <div class="orb o3"></div><div class="orb o4"></div>
+</div>
+
+<div class="shell">
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <span class="chef-emoji">👨‍🍳</span>
+  <div class="game-badge">🔐 Cryptography Game</div>
+  <h1>Crypto Chef</h1>
+  <p class="header-sub">Cook secret messages with cryptographic recipes!</p>
+
+  <div class="hud">
+    <div class="hud-item"><span class="hud-icon">⭐</span>Level <span id="level-label">1</span> <span style="color:var(--muted);font-size:.75rem;font-weight:400">Chef</span></div>
+    <div class="hud-item">
+      <span class="hud-icon">✨</span>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xp-bar"></div></div>
+      <span id="score-label">0</span> XP
+    </div>
+    <div class="hud-item"><span class="hud-icon">🍽️</span><span id="dishes-label">0</span> Dishes</div>
+    <div class="hud-item"><span class="hud-icon">🔥</span><span id="streak-label">0</span> Streak</div>
+  </div>
+</header>
+
+<!-- ═══ SCOREBOARD ═══ -->
+<div class="score-card" style="margin-bottom:2rem;animation:slideDown .7s .05s var(--ease-out) both">
+  <div class="score-stat"><div class="num" id="sc-sym">0</div><div class="lbl">🔒 Symmetric</div></div>
+  <div class="score-stat"><div class="num" id="sc-rsa">0</div><div class="lbl">🗝️ RSA Ops</div></div>
+  <div class="score-stat"><div class="num" id="sc-enc">0</div><div class="lbl">🔄 Encodings</div></div>
+</div>
+
+<!-- ═══ NAV / KITCHEN STATIONS ═══ -->
+<nav>
+  <button class="tab active" onclick="showTab('sym')"  id="t-sym">🍳 The Grill</button>
+  <button class="tab"        onclick="showTab('rsa')"  id="t-rsa">🔐 The Vault</button>
+  <button class="tab"        onclick="showTab('enc')"  id="t-enc">🫙 The Pantry</button>
+  <button class="tab"        onclick="showTab('hash')" id="t-hash">🧪 The Lab</button>
+</nav>
+
+<!-- ════════════════════════════════════════
+     🍳 THE GRILL — SYMMETRIC
+════════════════════════════════════════ -->
+<div class="panel active" id="p-sym">
+
+  <div class="sec-head">
+    <h2>🍳 The Grill — Symmetric Encryption</h2>
+    <span class="tag tg-orange">Same key to cook &amp; reveal</span>
+  </div>
+
+  <div class="info">
+    <b>AES</b> — 128/192/256-bit key · 128-bit block · 10-14 rounds · SubBytes → ShiftRows → MixColumns → AddRoundKey<br>
+    <b>DES</b> — 56-bit key · 64-bit block · 16 Feistel rounds · Li = Ri-1 · Ri = Li-1 XOR F(Ri-1, Ki) · <span style="color:var(--red)">OBSOLETE — cracked in &lt;22hrs</span><br>
+    <b>3DES</b> — C = E(K3, D(K2, E(K1, M))) · 112-bit (2 keys) or 168-bit (3 keys) · Each dish uses three passes!
+  </div>
+
+  <!-- AES -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #AES · +30 XP</div>
+    <div class="card-head">
+      <div class="card-title">⚡ AES <span class="tag tg-green">Chef's Special</span></div>
+      <span class="card-meta">128 / 192 / 256-bit key</span>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>🥩 Your Ingredient (Plaintext / Ciphertext)</label>
+        <textarea id="aes-in" placeholder="Drop your secret message here to cook it…"></textarea>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label>🧂 Secret Spice (Key)</label>
+          <input type="text" id="aes-key" placeholder="e.g. mysecretkey2025">
+        </div>
+        <div class="field">
+          <label>🍳 Cooking Mode</label>
+          <select id="aes-mode">
+            <option value="CBC">CBC — Cipher Block Chaining</option>
+            <option value="ECB">ECB — Electronic Code Book</option>
+            <option value="CTR">CTR — Counter Mode</option>
+            <option value="CFB">CFB — Cipher Feedback</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);aesOp(true)">🔥 Cook It! (Encrypt)</button>
+      <button class="btn btn-taste" onclick="ripple(event);aesOp(false)">🍴 Taste It (Decrypt)</button>
+      <button class="btn btn-red"   onclick="clr('aes')">🗑️ Clear</button>
+    </div>
+    <div id="aes-st" class="status"></div>
+    <div class="out-hd"><label>🍽️ Plated Dish (Output)</label><button class="copy-btn" onclick="cp('aes-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-green" id="aes-out">Your cooked dish will appear here…</div>
+  </div>
+
+  <!-- DES -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #DES · +20 XP</div>
+    <div class="card-head">
+      <div class="card-title">🕰️ DES <span class="tag tg-amber">Vintage Recipe</span></div>
+      <span class="card-meta">56-bit key · 16 rounds</span>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>🥩 Your Ingredient</label>
+        <textarea id="des-in" placeholder="Enter text to cook with this old recipe…"></textarea>
+      </div>
+      <div class="field">
+        <label>🧂 Secret Spice (8 chars — auto-padded)</label>
+        <input type="text" id="des-key" placeholder="e.g. 8charkey">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);desOp(true)">🔥 Cook It! (Encrypt)</button>
+      <button class="btn btn-taste" onclick="ripple(event);desOp(false)">🍴 Taste It (Decrypt)</button>
+      <button class="btn btn-red"   onclick="clr('des')">🗑️ Clear</button>
+    </div>
+    <div id="des-st" class="status"></div>
+    <div class="out-hd"><label>🍽️ Plated Dish</label><button class="copy-btn" onclick="cp('des-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-amber" id="des-out">Your cooked dish will appear here…</div>
+  </div>
+
+  <!-- 3DES -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #3DES · +25 XP</div>
+    <div class="card-head">
+      <div class="card-title">🔁 3DES <span class="tag tg-blue">Triple-Cooked</span></div>
+      <span class="card-meta">112-bit or 168-bit key</span>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>🥩 Your Ingredient</label>
+        <textarea id="tdes-in" placeholder="Cook this dish three times for extra security…"></textarea>
+      </div>
+      <div class="field">
+        <label>🧂 Secret Spice (16 chars = 112-bit · 24 chars = 168-bit)</label>
+        <input type="text" id="tdes-key" placeholder="e.g. 24characterkeyfortriple">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);tdesOp(true)">🔥 Triple Cook! (Encrypt)</button>
+      <button class="btn btn-taste" onclick="ripple(event);tdesOp(false)">🍴 Taste It (Decrypt)</button>
+      <button class="btn btn-red"   onclick="clr('tdes')">🗑️ Clear</button>
+    </div>
+    <div id="tdes-st" class="status"></div>
+    <div class="out-hd"><label>🍽️ Plated Dish</label><button class="copy-btn" onclick="cp('tdes-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-blue" id="tdes-out">Your triple-cooked dish will appear here…</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     🔐 THE VAULT — RSA
+════════════════════════════════════════ -->
+<div class="panel" id="p-rsa">
+
+  <div class="sec-head">
+    <h2>🔐 The Vault — RSA Encryption</h2>
+    <span class="tag tg-purple">Two-key magic!</span>
+  </div>
+
+  <div class="info" style="border-left-color:var(--purple);background:rgba(192,132,252,.05);border-color:rgba(192,132,252,.12)">
+    <b style="color:var(--purple)">Rivest, Shamir &amp; Adleman (MIT 1977)</b> — Two chefs, two keys!<br>
+    Key setup: choose primes p, q → n = p·q → φ(n)=(p-1)(q-1) → choose e: gcd(e,φ)=1 → compute d: e·d mod φ(n)=1<br>
+    <b style="color:var(--green)">Lock:</b> C = M<sup>e</sup> mod n &nbsp;·&nbsp; <b style="color:var(--green)">Unlock:</b> M = C<sup>d</sup> mod n<br>
+    Lecture example: p=17, q=11 → n=187, φ=160, e=7, d=23 → M=88 → C=11
+  </div>
+
+  <!-- Key Gen -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Step 1 · +50 XP</div>
+    <div class="card-head">
+      <div class="card-title">🗝️ Forge Your Keys <span class="tag tg-purple">Key Generation</span></div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>🔑 Key Size (bits)</label>
+        <select id="rsa-bits">
+          <option value="512">512-bit (fast · demo only)</option>
+          <option value="1024" selected>1024-bit (standard demo)</option>
+          <option value="2048">2048-bit (production · slower)</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-purple" onclick="ripple(event);rsaGen()" id="rsa-btn">⚙️ Forge Key Pair!</button>
+    </div>
+    <div id="rsa-gen-st" class="status"></div>
+    <div class="divider"></div>
+    <div class="two-col">
+      <div class="field">
+        <div class="out-hd" style="margin:0 0 5px"><label>📢 Public Key — share freely</label><button class="copy-btn" onclick="cp('rsa-pub-d',this)">Copy</button></div>
+        <div class="key-box" id="rsa-pub-d">Not forged yet…</div>
+      </div>
+      <div class="field">
+        <div class="out-hd" style="margin:0 0 5px"><label>🤫 Private Key — keep secret!</label><button class="copy-btn" onclick="cp('rsa-priv-d',this)">Copy</button></div>
+        <div class="key-box" id="rsa-priv-d">Not forged yet…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RSA Encrypt -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Step 2 · +40 XP</div>
+    <div class="card-head">
+      <div class="card-title">📬 Lock with Public Key <span class="tag tg-blue">Encrypt</span></div>
+    </div>
+    <div class="fields">
+      <div class="field"><label>🥩 Secret Message</label>
+        <textarea id="rsa-enc-in" placeholder="Type the message you want to lock up…"></textarea></div>
+      <div class="field"><label>📢 Public Key (PEM)</label>
+        <textarea id="rsa-pub-in" style="min-height:90px;font-size:.7rem" placeholder="-----BEGIN PUBLIC KEY-----&#10;…&#10;-----END PUBLIC KEY-----"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"   onclick="ripple(event);rsaEncrypt()">🔒 Lock It!</button>
+      <button class="btn btn-taste"  onclick="fillPub()">↑ Use Generated</button>
+    </div>
+    <div id="rsa-enc-st" class="status"></div>
+    <div class="out-hd"><label>🔐 Locked Output (Base64)</label><button class="copy-btn" onclick="cp('rsa-enc-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-blue" id="rsa-enc-out">Locked message will appear here…</div>
+  </div>
+
+  <!-- RSA Decrypt -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Step 3 · +40 XP</div>
+    <div class="card-head">
+      <div class="card-title">🔓 Unlock with Private Key <span class="tag tg-green">Decrypt</span></div>
+    </div>
+    <div class="fields">
+      <div class="field"><label>🔐 Locked Message (Base64)</label>
+        <textarea id="rsa-dec-in" placeholder="Paste the locked Base64 message here…"></textarea></div>
+      <div class="field"><label>🤫 Private Key (PEM)</label>
+        <textarea id="rsa-priv-in" style="min-height:90px;font-size:.7rem" placeholder="-----BEGIN PRIVATE KEY-----&#10;…&#10;-----END PRIVATE KEY-----"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-green"  onclick="ripple(event);rsaDecrypt()">🔓 Unlock It!</button>
+      <button class="btn btn-taste"  onclick="fillPriv()">↑ Use Generated</button>
+    </div>
+    <div id="rsa-dec-st" class="status"></div>
+    <div class="out-hd"><label>📖 Revealed Message</label><button class="copy-btn" onclick="cp('rsa-dec-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-green" id="rsa-dec-out">Revealed message will appear here…</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     🫙 THE PANTRY — ENCODING
+════════════════════════════════════════ -->
+<div class="panel" id="p-enc">
+
+  <div class="sec-head">
+    <h2>🫙 The Pantry — Encoding</h2>
+    <span class="tag tg-green">No key needed — just transform!</span>
+  </div>
+
+  <div class="info" style="border-left-color:var(--green);background:rgba(74,222,128,.04);border-color:rgba(74,222,128,.11)">
+    <b style="color:var(--green)">⚠️ Not encryption!</b> Encoding is a reversible format transformation — anyone can decode it without a key.<br>
+    <b>Base64</b> — binary → 64 ASCII chars (A-Z, a-z, 0-9, +, /) · Used in email (MIME), JWT tokens, data URLs<br>
+    <b>Hex</b> — 1 byte → 2 hex digits (0-9, A-F) · Commonly seen in cryptographic hash output<br>
+    <b>URL Encoding</b> — replaces unsafe chars with % + hex code · space→%20 · &amp;→%26 · ?→%3F
+  </div>
+
+  <!-- Base64 -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #B64 · +15 XP</div>
+    <div class="card-head">
+      <div class="card-title">📦 Base64 <span class="tag tg-green">Jar &amp; Preserve</span></div>
+      <span class="card-meta">3 bytes → 4 chars</span>
+    </div>
+    <div class="fields">
+      <div class="field"><label>🥩 Input</label>
+        <textarea id="b64-in" placeholder="Type text to jar (encode) — or paste Base64 to open (decode)…"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);b64(true)">🫙 Jar It! (Encode)</button>
+      <button class="btn btn-taste" onclick="ripple(event);b64(false)">🔓 Open Jar (Decode)</button>
+      <button class="btn btn-red"   onclick="clr('b64')">🗑️ Clear</button>
+    </div>
+    <div id="b64-st" class="status"></div>
+    <div class="out-hd"><label>🍽️ Output</label><button class="copy-btn" onclick="cp('b64-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-green" id="b64-out">Result will appear here…</div>
+  </div>
+
+  <!-- Hex -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #HEX · +15 XP</div>
+    <div class="card-head">
+      <div class="card-title">🟠 Hexadecimal <span class="tag tg-amber">Hex Spice</span></div>
+      <span class="card-meta">1 byte → 2 hex digits</span>
+    </div>
+    <div class="fields">
+      <div class="field"><label>🥩 Input</label>
+        <textarea id="hex-in" placeholder="Type text to hex-spice (encode) — or paste hex to decode…"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);hexOp(true)">🟠 Hexify! (Encode)</button>
+      <button class="btn btn-taste" onclick="ripple(event);hexOp(false)">📖 Decode Hex</button>
+      <button class="btn btn-red"   onclick="clr('hex')">🗑️ Clear</button>
+    </div>
+    <div id="hex-st" class="status"></div>
+    <div class="out-hd"><label>🍽️ Output</label><button class="copy-btn" onclick="cp('hex-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-amber" id="hex-out">Result will appear here…</div>
+  </div>
+
+  <!-- URL -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #URL · +15 XP</div>
+    <div class="card-head">
+      <div class="card-title">🔗 URL Encoding <span class="tag tg-purple">Web-safe Wrap</span></div>
+      <span class="card-meta">space→%20 · &amp;→%26</span>
+    </div>
+    <div class="fields">
+      <div class="field"><label>🥩 Input</label>
+        <textarea id="url-in" placeholder="Type text/URL to wrap — or paste URL-encoded text to unwrap…"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);urlOp(true)">🔗 Wrap It! (Encode)</button>
+      <button class="btn btn-taste" onclick="ripple(event);urlOp(false)">📖 Unwrap (Decode)</button>
+      <button class="btn btn-red"   onclick="clr('url')">🗑️ Clear</button>
+    </div>
+    <div id="url-st" class="status"></div>
+    <div class="out-hd"><label>🍽️ Output</label><button class="copy-btn" onclick="cp('url-out',this)">Copy</button></div>
+    <div class="out-box c-muted c-purple" id="url-out">Result will appear here…</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     🧪 THE LAB — HASHING
+════════════════════════════════════════ -->
+<div class="panel" id="p-hash">
+
+  <div class="sec-head">
+    <h2>🧪 The Lab — Hashing</h2>
+    <span class="tag tg-red">One-way · Irreversible fingerprint</span>
+  </div>
+
+  <div class="info" style="border-left-color:var(--red);background:rgba(248,113,113,.04);border-color:rgba(248,113,113,.11)">
+    <b style="color:var(--red)">One-way functions</b> — once hashed, you cannot recover the original! Like a recipe that burns itself after cooking.<br>
+    <b>SHA-256</b> — 256-bit digest · SHA-2 family · Currently secure · Used in Bitcoin, TLS, code signing<br>
+    <b>SHA-512</b> — 512-bit digest · Stronger SHA-2 variant · Used in password hashing &amp; digital signatures<br>
+    <b>Salted Hashing</b> — adds random "salt" before hashing to defeat rainbow-table attacks · <b>Best practice for passwords!</b><br>
+    Used for: Message Integrity · Authentication · Non-Repudiation · Password Storage
+  </div>
+
+  <!-- Input -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="card-head"><div class="card-title">⌨️ Ingredient Mixer <span class="tag tg-red">Live Hash</span></div></div>
+    <div class="fields">
+      <div class="field"><label>🥩 Input Text (hashes update instantly as you type!)</label>
+        <textarea id="hash-in" placeholder="Type anything — watch all 3 hashes compute in real time below…" oninput="liveHash()"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook" onclick="ripple(event);liveHash();awardXP(10,'hash-all','🧪')">🧪 Hash All!</button>
+      <button class="btn btn-red"  onclick="clrHash()">🗑️ Clear Lab</button>
+    </div>
+  </div>
+
+  <!-- SHA-256 -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #SHA256 · +20 XP</div>
+    <div class="card-head">
+      <div class="card-title">🟢 SHA-256 <span class="tag tg-green">256-bit · Secure ✓</span></div>
+      <button class="copy-btn" onclick="cp('sha256-out',this)">Copy</button>
+    </div>
+    <div class="out-box c-green c-muted" id="sha256-out">SHA-256 fingerprint will appear here…</div>
+  </div>
+
+  <!-- SHA-512 -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #SHA512 · +25 XP</div>
+    <div class="card-head">
+      <div class="card-title">🔵 SHA-512 <span class="tag tg-blue">512-bit · Strongest ✓</span></div>
+      <button class="copy-btn" onclick="cp('sha512-out',this)">Copy</button>
+    </div>
+    <div class="out-box c-blue c-muted" id="sha512-out">SHA-512 fingerprint will appear here…</div>
+  </div>
+
+  <!-- Salted Hashing -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Recipe #SALT · +35 XP</div>
+    <div class="card-head">
+      <div class="card-title">🧂 Salted Hashing <span class="tag tg-pink">Rainbow-Table Resistant</span></div>
+    </div>
+    <div class="fields">
+      <div class="two-col">
+        <div class="field"><label>🧂 Salt Value (blank = auto-generate)</label>
+          <input type="text" id="salt-in" placeholder="e.g. r@nd0mS4lt!"></div>
+        <div class="field"><label>🧪 Hash Algorithm</label>
+          <select id="salt-algo">
+            <option value="sha256">SHA-256 + Salt</option>
+            <option value="sha512">SHA-512 + Salt</option>
+          </select></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cook"  onclick="ripple(event);saltedHash()">🧂 Sprinkle Salt &amp; Hash!</button>
+      <button class="btn btn-teal"  onclick="autoSalt()">🎲 Random Salt</button>
+    </div>
+    <div id="salt-st" class="status"></div>
+    <div class="out-hd"><label>🧂 Salt Used</label><button class="copy-btn" onclick="cp('salt-used',this)">Copy</button></div>
+    <div class="out-box c-purple c-muted" id="salt-used">Salt will appear here…</div>
+    <div class="out-hd"><label>🍽️ Salted Hash Output</label><button class="copy-btn" onclick="cp('salt-out',this)">Copy</button></div>
+    <div class="out-box c-amber c-muted" id="salt-out">Salted hash will appear here…</div>
+  </div>
+
+  <!-- Hash Verify -->
+  <div class="card" onmousemove="glow(event,this)">
+    <div class="recipe-label">Bonus · +10 XP</div>
+    <div class="card-head">
+      <div class="card-title">✅ Hash Verification <span class="tag tg-teal">Compare</span></div>
+    </div>
+    <div class="fields">
+      <div class="field"><label>🔍 Paste Known Hash to Verify Against Input Above</label>
+        <input type="text" id="hash-chk" placeholder="Paste SHA-256 or SHA-512 hash here to check if it matches…"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-teal" onclick="ripple(event);verifyHash()">✅ Check the Recipe!</button>
+    </div>
+    <div id="hash-chk-st" class="status"></div>
+  </div>
+
+</div><!-- /panel hash -->
+
+<footer>
+  🍳 CRYPTO CHEF<br>
+</footer>
+
+</div><!-- /shell -->
+
+<script>
+/* ═══════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════ */
+const G = {
+  xp: 0, level: 1, dishes: 0, streak: 0,
+  sc_sym: 0, sc_rsa: 0, sc_enc: 0,
+  lastOp: null,
+  xpThresholds: [0,100,250,450,700,1000,1400,1900,2500,3200],
+  rankNames: ['Apprentice','Sous Chef','Chef de Partie','Chef','Head Chef','Executive Chef','Master Chef','Grand Chef','Michelin Star','Legendary Chef'],
+  achievements: {
+    first_cook: false, triple_threat: false, vault_master: false,
+    pantry_pro: false, hash_wizard: false, streak5: false, level5: false,
+  }
+};
+
+function awardXP(pts, opKey, emoji='🍳') {
+  G.xp += pts; G.dishes++;
+  G.streak++;
+
+  // track per-category
+  if (['aes','des','tdes'].includes(opKey)) G.sc_sym++;
+  else if (['rsa-gen','rsa-enc','rsa-dec'].includes(opKey)) G.sc_rsa++;
+  else if (['b64','hex','url'].includes(opKey)) G.sc_enc++;
+
+  // update HUD
+  const lvlIdx = G.xpThresholds.findIndex((t,i) => G.xp < (G.xpThresholds[i+1]||99999)) ;
+  const newLevel = Math.min(lvlIdx+1, G.rankNames.length);
+  if (newLevel > G.level) {
+    G.level = newLevel;
+    showLevelUp();
+  }
+  G.level = newLevel;
+
+  document.getElementById('score-label').textContent  = G.xp;
+  document.getElementById('level-label').textContent  = G.level;
+  document.getElementById('dishes-label').textContent = G.dishes;
+  document.getElementById('streak-label').textContent = G.streak;
+  document.getElementById('sc-sym').textContent = G.sc_sym;
+  document.getElementById('sc-rsa').textContent = G.sc_rsa;
+  document.getElementById('sc-enc').textContent = G.sc_enc;
+
+  // XP bar
+  const lo = G.xpThresholds[G.level-1]||0;
+  const hi = G.xpThresholds[G.level]||G.xp+1;
+  const pct = Math.min(100,((G.xp-lo)/(hi-lo))*100);
+  document.getElementById('xp-bar').style.width = pct+'%';
+
+  spawnParticles(emoji);
+  checkAchievements(opKey);
+}
+
+/* ═══════════════════════════════════════
+   LEVEL UP TOAST
+═══════════════════════════════════════ */
+function showLevelUp() {
+  const toast = document.getElementById('lvl-toast');
+  document.getElementById('lvl-toast-txt').textContent =
+    `You are now a "${G.rankNames[G.level-1]}"! Keep cooking! 🍳`;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3200);
+}
+
+/* ═══════════════════════════════════════
+   ACHIEVEMENTS
+═══════════════════════════════════════ */
+const ACHIEVEMENTS = {
+  first_cook:    { icon:'🍳', title:'First Dish!',       desc:'Completed your first cryptographic operation' },
+  triple_threat: { icon:'🏅', title:'Triple Threat!',    desc:'Used all 3 symmetric algorithms' },
+  vault_master:  { icon:'🔐', title:'Vault Master!',     desc:'Generated an RSA key pair' },
+  pantry_pro:    { icon:'🫙', title:'Pantry Pro!',       desc:'Used all 3 encoding methods' },
+  hash_wizard:   { icon:'🧙', title:'Hash Wizard!',      desc:'Computed a Salted Hash' },
+  streak5:       { icon:'🔥', title:'On Fire! x5',       desc:'5 operations in a row' },
+  level5:        { icon:'⭐', title:'Rising Star!',      desc:'Reached Level 5' },
+};
+
+function checkAchievements(opKey) {
+  const ach = G.achievements;
+  if (!ach.first_cook) { ach.first_cook=true; showAch('first_cook'); return; }
+  if (!ach.triple_threat && G.sc_sym>=3) { ach.triple_threat=true; showAch('triple_threat'); return; }
+  if (!ach.vault_master && opKey==='rsa-gen') { ach.vault_master=true; showAch('vault_master'); return; }
+  if (!ach.pantry_pro && G.sc_enc>=3) { ach.pantry_pro=true; showAch('pantry_pro'); return; }
+  if (!ach.hash_wizard && opKey==='salt') { ach.hash_wizard=true; showAch('hash_wizard'); return; }
+  if (!ach.streak5 && G.streak>=5) { ach.streak5=true; showAch('streak5'); return; }
+  if (!ach.level5 && G.level>=5) { ach.level5=true; showAch('level5'); return; }
+}
+
+function showAch(key) {
+  const a = ACHIEVEMENTS[key];
+  document.getElementById('ach-icon').textContent = a.icon;
+  document.getElementById('ach-title').textContent = a.title;
+  document.getElementById('ach-desc').textContent  = a.desc;
+  const t = document.getElementById('achievement-toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ═══════════════════════════════════════
+   FLOATING PARTICLES
+═══════════════════════════════════════ */
+const EMOJIS_POOL = ['✨','🍳','🔥','⭐','🎉','💫','🏆','🍽️','🧂','🎊'];
+function spawnParticles(emoji) {
+  const container = document.getElementById('particles');
+  const count = 6;
+  for (let i=0; i<count; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = i===0 ? emoji : EMOJIS_POOL[Math.floor(Math.random()*EMOJIS_POOL.length)];
+      p.style.left = (20 + Math.random()*60) + 'vw';
+      p.style.top  = (30 + Math.random()*40) + 'vh';
+      p.style.animationDelay = (Math.random()*0.4)+'s';
+      container.appendChild(p);
+      setTimeout(() => p.remove(), 2200);
+    }, i*80);
+  }
+}
+
+/* ═══════════════════════════════════════
+   CARD GLOW
+═══════════════════════════════════════ */
+function glow(e, el) {
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', (e.clientX-r.left)+'px');
+  el.style.setProperty('--my', (e.clientY-r.top)+'px');
+}
+
+/* ═══════════════════════════════════════
+   RIPPLE
+═══════════════════════════════════════ */
+function ripple(e) {
+  const btn = e.currentTarget;
+  const r   = btn.getBoundingClientRect();
+  const rip = document.createElement('span');
+  rip.className = 'btn-ripple';
+  rip.style.left = (e.clientX-r.left)+'px';
+  rip.style.top  = (e.clientY-r.top)+'px';
+  btn.appendChild(rip);
+  setTimeout(() => rip.remove(), 600);
+}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  document.getElementById('t-'+id).classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════ */
+function setOut(id, text, muted) {
+  const el = document.getElementById(id);
+  el.classList.remove('c-muted');
+  el.textContent = text;
+  if (muted) el.classList.add('c-muted');
+}
+function setSt(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.className = 'status '+type;
+  if (type==='ok') setTimeout(() => el.className='status', 5000);
+}
+const CLR = {
+  aes:  { i:['aes-in','aes-key'],    o:'aes-out',  s:'aes-st' },
+  des:  { i:['des-in','des-key'],    o:'des-out',  s:'des-st' },
+  tdes: { i:['tdes-in','tdes-key'],  o:'tdes-out', s:'tdes-st' },
+  b64:  { i:['b64-in'],             o:'b64-out',  s:'b64-st' },
+  hex:  { i:['hex-in'],             o:'hex-out',  s:'hex-st' },
+  url:  { i:['url-in'],             o:'url-out',  s:'url-st' },
+};
+function clr(p) {
+  const m=CLR[p]; if(!m) return;
+  m.i.forEach(id=>{const e=document.getElementById(id);if(e) e.value='';});
+  setOut(m.o,'Your cooked dish will appear here…',true);
+  const st=document.getElementById(m.s);
+  if(st){st.textContent='';st.className='status';}
+  G.streak=0; document.getElementById('streak-label').textContent=0;
+}
+function cp(id, btn) {
+  const el=document.getElementById(id);
+  if(!el||el.classList.contains('c-muted')) return;
+  navigator.clipboard.writeText(el.textContent).then(()=>{
+    btn.textContent='Copied!'; btn.classList.add('ok');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('ok');},2000);
+  });
+}
+
+/* ═══════════════════════════════════════
+   AES
+═══════════════════════════════════════ */
+function aesOp(enc) {
+  const text=document.getElementById('aes-in').value.trim();
+  const key =document.getElementById('aes-key').value.trim();
+  const mode=document.getElementById('aes-mode').value;
+  if(!text) return setSt('aes-st','🥩 Add your ingredient first!','err');
+  if(!key)  return setSt('aes-st','🧂 You forgot the secret spice (key)!','err');
+  const modes={CBC:CryptoJS.mode.CBC,ECB:CryptoJS.mode.ECB,CTR:CryptoJS.mode.CTR,CFB:CryptoJS.mode.CFB};
+  const cfg={mode:modes[mode],padding:CryptoJS.pad.Pkcs7};
+  try {
+    if(enc) {
+      setOut('aes-out',CryptoJS.AES.encrypt(text,key,cfg).toString(),false);
+      setSt('aes-st',`🍳 Perfectly cooked with AES-${mode}! +30 XP`,'ok');
+      awardXP(30,'aes','⚡');
+    } else {
+      const r=CryptoJS.AES.decrypt(text,key,cfg).toString(CryptoJS.enc.Utf8);
+      if(!r) throw new Error('Wrong spice (key) or corrupted dish!');
+      setOut('aes-out',r,false);
+      setSt('aes-st','🍴 Mmm! Dish revealed successfully! +30 XP','ok');
+      awardXP(30,'aes','🍴');
+    }
+  } catch(e){setSt('aes-st','💥 '+e.message,'err');G.streak=0;document.getElementById('streak-label').textContent=0;}
+}
+
+/* ═══════════════════════════════════════
+   DES
+═══════════════════════════════════════ */
+function desOp(enc) {
+  const text=document.getElementById('des-in').value.trim();
+  const raw =document.getElementById('des-key').value.trim();
+  if(!text) return setSt('des-st','🥩 Add your ingredient first!','err');
+  const key=CryptoJS.enc.Utf8.parse(raw.padEnd(8,'0').substring(0,8));
+  const cfg={mode:CryptoJS.mode.ECB,padding:CryptoJS.pad.Pkcs7};
+  try {
+    if(enc){
+      setOut('des-out',CryptoJS.DES.encrypt(text,key,cfg).toString(),false);
+      setSt('des-st','🕰️ Vintage recipe cooked! (DES 56-bit) +20 XP','ok');
+      awardXP(20,'des','🕰️');
+    } else {
+      const r=CryptoJS.DES.decrypt(text,key,cfg).toString(CryptoJS.enc.Utf8);
+      if(!r) throw new Error('Wrong spice (key) or corrupted dish!');
+      setOut('des-out',r,false);
+      setSt('des-st','🍴 Old recipe revealed! +20 XP','ok');
+      awardXP(20,'des','🍴');
+    }
+  } catch(e){setSt('des-st','💥 '+e.message,'err');G.streak=0;document.getElementById('streak-label').textContent=0;}
+}
+
+/* ═══════════════════════════════════════
+   3DES
+═══════════════════════════════════════ */
+function tdesOp(enc) {
+  const text=document.getElementById('tdes-in').value.trim();
+  let raw=document.getElementById('tdes-key').value.trim();
+  if(!text) return setSt('tdes-st','🥩 Add your ingredient first!','err');
+  if(raw.length<16) raw=raw.padEnd(16,'0');
+  else if(raw.length<24) raw=raw.padEnd(24,'0');
+  else if(raw.length>24) raw=raw.substring(0,24);
+  const key=CryptoJS.enc.Utf8.parse(raw);
+  const cfg={mode:CryptoJS.mode.ECB,padding:CryptoJS.pad.Pkcs7};
+  try {
+    if(enc){
+      setOut('tdes-out',CryptoJS.TripleDES.encrypt(text,key,cfg).toString(),false);
+      setSt('tdes-st',`🔁 Triple-cooked! (3DES ${raw.length===24?'168':'112'}-bit) +25 XP`,'ok');
+      awardXP(25,'tdes','🔁');
+    } else {
+      const r=CryptoJS.TripleDES.decrypt(text,key,cfg).toString(CryptoJS.enc.Utf8);
+      if(!r) throw new Error('Wrong spice (key) or corrupted dish!');
+      setOut('tdes-out',r,false);
+      setSt('tdes-st','🍴 Triple dish revealed! +25 XP','ok');
+      awardXP(25,'tdes','🍴');
+    }
+  } catch(e){setSt('tdes-st','💥 '+e.message,'err');G.streak=0;document.getElementById('streak-label').textContent=0;}
+}
+
+/* ═══════════════════════════════════════
+   RSA — Web Crypto API
+═══════════════════════════════════════ */
+let _pub=null,_priv=null;
+const ab2b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const b642ab=b64=>{const bin=atob(b64.replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b.buffer};
+const ab2pem=(buf,lbl)=>`-----BEGIN ${lbl}-----\n${ab2b64(buf).match(/.{1,64}/g).join('\n')}\n-----END ${lbl}-----`;
+const pem2ab=pem=>b642ab(pem.replace(/-----[^-]+-----/g,'').replace(/\s/g,''));
+
+async function rsaGen() {
+  const bits=+document.getElementById('rsa-bits').value;
+  const btn=document.getElementById('rsa-btn');
+  btn.innerHTML='<span class="spin"></span> Forging keys…'; btn.disabled=true;
+  try {
+    const kp=await crypto.subtle.generateKey(
+      {name:'RSA-OAEP',modulusLength:bits,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},
+      true,['encrypt','decrypt']
+    );
+    _pub =await crypto.subtle.exportKey('spki', kp.publicKey);
+    _priv=await crypto.subtle.exportKey('pkcs8',kp.privateKey);
+    document.getElementById('rsa-pub-d').textContent =ab2pem(_pub, 'PUBLIC KEY');
+    document.getElementById('rsa-priv-d').textContent=ab2pem(_priv,'PRIVATE KEY');
+    setSt('rsa-gen-st',`🗝️ ${bits}-bit keys forged! Public=share freely · Private=guard with your life! +50 XP`,'ok');
+    awardXP(50,'rsa-gen','🗝️');
+  } catch(e){setSt('rsa-gen-st','💥 '+e.message,'err');}
+  btn.innerHTML='⚙️ Forge Key Pair!'; btn.disabled=false;
+}
+function fillPub(){if(!_pub){setSt('rsa-enc-st','⚠️ Forge a key pair first!','err');return;}document.getElementById('rsa-pub-in').value=ab2pem(_pub,'PUBLIC KEY');}
+function fillPriv(){if(!_priv){setSt('rsa-dec-st','⚠️ Forge a key pair first!','err');return;}document.getElementById('rsa-priv-in').value=ab2pem(_priv,'PRIVATE KEY');}
+
+async function rsaEncrypt() {
+  const text=document.getElementById('rsa-enc-in').value.trim();
+  const pem=document.getElementById('rsa-pub-in').value.trim();
+  if(!text) return setSt('rsa-enc-st','🥩 Type a secret message first!','err');
+  if(!pem)  return setSt('rsa-enc-st','📢 Paste a public key or click "Use Generated"','err');
+  try {
+    const ck=await crypto.subtle.importKey('spki',pem2ab(pem),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+    const enc=await crypto.subtle.encrypt({name:'RSA-OAEP'},ck,new TextEncoder().encode(text));
+    setOut('rsa-enc-out',ab2b64(enc),false);
+    setSt('rsa-enc-st','🔒 Message locked with RSA public key (OAEP+SHA-256)! +40 XP','ok');
+    awardXP(40,'rsa-enc','🔒');
+  } catch(e){setSt('rsa-enc-st','💥 '+e.message,'err');}
+}
+
+async function rsaDecrypt() {
+  const cipher=document.getElementById('rsa-dec-in').value.trim();
+  const pem=document.getElementById('rsa-priv-in').value.trim();
+  if(!cipher) return setSt('rsa-dec-st','🔐 Paste the locked message first!','err');
+  if(!pem)    return setSt('rsa-dec-st','🤫 Paste your private key or click "Use Generated"','err');
+  try {
+    const ck=await crypto.subtle.importKey('pkcs8',pem2ab(pem),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+    const dec=await crypto.subtle.decrypt({name:'RSA-OAEP'},ck,b642ab(cipher));
+    setOut('rsa-dec-out',new TextDecoder().decode(dec),false);
+    setSt('rsa-dec-st','🔓 Message unlocked! Secret revealed! +40 XP','ok');
+    awardXP(40,'rsa-dec','🔓');
+  } catch(e){setSt('rsa-dec-st','💥 '+e.message,'err');}
+}
+
+/* ═══════════════════════════════════════
+   BASE64
+═══════════════════════════════════════ */
+function b64(enc) {
+  const t=document.getElementById('b64-in').value;
+  if(!t) return setSt('b64-st','🥩 Add some ingredient first!','err');
+  try {
+    if(enc){setOut('b64-out',btoa(unescape(encodeURIComponent(t))),false);setSt('b64-st','🫙 Jarred in Base64! +15 XP','ok');awardXP(15,'b64','🫙');}
+    else{setOut('b64-out',decodeURIComponent(escape(atob(t.trim()))),false);setSt('b64-st','🔓 Jar opened! +15 XP','ok');awardXP(15,'b64','🔓');}
+  } catch(e){setSt('b64-st','💥 Invalid Base64 — '+e.message,'err');}
+}
+
+/* ═══════════════════════════════════════
+   HEX
+═══════════════════════════════════════ */
+function hexOp(enc) {
+  const t=document.getElementById('hex-in').value;
+  if(!t) return setSt('hex-st','🥩 Add some ingredient first!','err');
+  try {
+    if(enc){
+      const h=Array.from(new TextEncoder().encode(t)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      setOut('hex-out',h.toUpperCase(),false);setSt('hex-st','🟠 Hex-spiced! +15 XP','ok');awardXP(15,'hex','🟠');
+    } else {
+      const s=t.trim().replace(/\s+/g,'');
+      if(s.length%2) throw new Error('Odd number of hex characters');
+      const bytes=new Uint8Array(s.match(/.{2}/g).map(b=>parseInt(b,16)));
+      setOut('hex-out',new TextDecoder().decode(bytes),false);setSt('hex-st','📖 Hex decoded! +15 XP','ok');awardXP(15,'hex','📖');
+    }
+  } catch(e){setSt('hex-st','💥 '+e.message,'err');}
+}
+
+/* ═══════════════════════════════════════
+   URL
+═══════════════════════════════════════ */
+function urlOp(enc) {
+  const t=document.getElementById('url-in').value;
+  if(!t) return setSt('url-st','🥩 Add some ingredient first!','err');
+  try {
+    if(enc){setOut('url-out',encodeURIComponent(t),false);setSt('url-st','🔗 Web-wrapped! +15 XP','ok');awardXP(15,'url','🔗');}
+    else{setOut('url-out',decodeURIComponent(t.trim()),false);setSt('url-st','📖 Unwrapped! +15 XP','ok');awardXP(15,'url','📖');}
+  } catch(e){setSt('url-st','💥 '+e.message,'err');}
+}
+
+/* ═══════════════════════════════════════
+   HASHING
+═══════════════════════════════════════ */
+function liveHash() {
+  const t=document.getElementById('hash-in').value;
+  if(!t){
+    setOut('sha256-out','SHA-256 fingerprint will appear here…',true);
+    setOut('sha512-out','SHA-512 fingerprint will appear here…',true);
+    return;
+  }
+  setOut('sha256-out',CryptoJS.SHA256(t).toString(),false);
+  setOut('sha512-out',CryptoJS.SHA512(t).toString(),false);
+}
+
+function clrHash() {
+  ['hash-in','hash-chk','salt-in'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  setOut('sha256-out','SHA-256 fingerprint will appear here…',true);
+  setOut('sha512-out','SHA-512 fingerprint will appear here…',true);
+  setOut('salt-used','Salt will appear here…',true);
+  setOut('salt-out','Salted hash will appear here…',true);
+  ['hash-chk-st','salt-st'].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent='';e.className='status';}});
+  G.streak=0; document.getElementById('streak-label').textContent=0;
+}
+
+function autoSalt() {
+  const arr=new Uint8Array(16); crypto.getRandomValues(arr);
+  document.getElementById('salt-in').value=Array.from(arr).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function saltedHash() {
+  const text=document.getElementById('hash-in').value.trim();
+  let salt=document.getElementById('salt-in').value.trim();
+  const algo=document.getElementById('salt-algo').value;
+  if(!text) return setSt('salt-st','🥩 Enter input text above first!','err');
+  if(!salt){autoSalt();salt=document.getElementById('salt-in').value;}
+  const combined=salt+text;
+  const hash=algo==='sha512'?CryptoJS.SHA512(combined).toString():CryptoJS.SHA256(combined).toString();
+  setOut('salt-used',salt,false);
+  setOut('salt-out',`${algo.toUpperCase()}(salt + input) = ${hash}`,false);
+  setSt('salt-st',`🧂 Salted & hashed with ${algo.toUpperCase()}! Salt defeats rainbow-table attacks! +35 XP`,'ok');
+  awardXP(35,'salt','🧂');
+}
+
+function verifyHash() {
+  const t=document.getElementById('hash-in').value;
+  const known=document.getElementById('hash-chk').value.trim().toLowerCase();
+  if(!t||!known) return setSt('hash-chk-st','🔍 Enter input text above and paste a hash to compare.','err');
+  const s256=CryptoJS.SHA256(t).toString().toLowerCase();
+  const s512=CryptoJS.SHA512(t).toString().toLowerCase();
+  if(known===s256){setSt('hash-chk-st','✅ MATCH! Valid SHA-256 hash — this dish is authentic! +10 XP','ok');awardXP(10,'hash-verify','✅');return;}
+  if(known===s512){setSt('hash-chk-st','✅ MATCH! Valid SHA-512 hash — this dish is authentic! +10 XP','ok');awardXP(10,'hash-verify','✅');return;}
+  setSt('hash-chk-st','❌ NO MATCH — Hash does not match SHA-256 or SHA-512 of the input. Fake dish!','err');
+  G.streak=0; document.getElementById('streak-label').textContent=0;
+}
+</script>
+</body>
+</html>
